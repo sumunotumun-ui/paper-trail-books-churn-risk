@@ -42,25 +42,30 @@ def clean_transactions(input_file=RAW_FILE):
             f"Malformed input: missing required columns: {missing_columns}"
         )
 
+
     before = len(df)
+
     report = [
         "# Paper Trail Books – Cleaning Report",
         "",
-        f"Total raw transactions: {before}",
-        ""
+        "## 1. Initial Data",
+        f"- Total raw transactions: {before}",
+        "",
+        "## 2. Cleaning Steps and Row Counts",
+        "",
+        "| Cleaning rule | Before | After | Result |",
+        "|---|---:|---:|---|"
     ]
 
     # 1. Remove exact duplicate records
     duplicates = int(df.duplicated().sum())
     df = df.drop_duplicates().copy()
+    after_duplicates = len(df)
 
-    report.extend([
-        "## 1. Duplicate Removal",
-        "- Rule: Remove exact duplicate transaction rows.",
-        f"- Duplicates found: {duplicates}",
-        f"- Rows after removal: {len(df)}",
-        ""
-    ])
+    report.append(
+        f"| Remove exact duplicate rows | {before} | {after_duplicates} | "
+        f"{duplicates} duplicates removed |"
+    )
 
     # 2. Standardise customer IDs
     missing_customer = (
@@ -72,12 +77,12 @@ def clean_transactions(input_file=RAW_FILE):
         df["customer_id"].astype("string").str.strip().str.upper()
     ).replace("", pd.NA)
 
-    report.extend([
-        "## 2. Customer ID Standardisation",
-        "- Rule: Trim spaces and convert to uppercase.",
-        f"- Missing customer IDs retained: {int(missing_customer.sum())}",
-        ""
-    ])
+    after_customer = len(df)
+
+    report.append(
+        f"| Standardise customer IDs | {after_duplicates} | {after_customer} | "
+        f"{int(missing_customer.sum())} missing IDs retained |"
+    )
 
     # 3. Standardise product codes
     missing_product = (
@@ -89,12 +94,12 @@ def clean_transactions(input_file=RAW_FILE):
         df["product_code"].astype("string").str.strip().str.upper()
     ).replace("", pd.NA)
 
-    report.extend([
-        "## 3. Product Code Standardisation",
-        "- Rule: Trim spaces and convert to uppercase.",
-        f"- Missing product codes retained: {int(missing_product.sum())}",
-        ""
-    ])
+    after_product = len(df)
+
+    report.append(
+        f"| Standardise product codes | {after_customer} | {after_product} | "
+        f"{int(missing_product.sum())} missing codes retained |"
+    )
 
     # 4. Handle missing payment methods
     missing_payment = (
@@ -106,6 +111,13 @@ def clean_transactions(input_file=RAW_FILE):
         df["payment_method"].astype("string").str.strip()
     ).replace("", pd.NA).fillna("Unknown")
 
+    after_payment = len(df)
+
+    report.append(
+        f"| Replace missing payment methods | {after_product} | {after_payment} | "
+        f"{int(missing_payment.sum())} values replaced with Unknown |"
+    )
+
     # 5. Validate transaction dates
     df["transaction_date"] = pd.to_datetime(
         df["transaction_date"], errors="coerce"
@@ -113,6 +125,12 @@ def clean_transactions(input_file=RAW_FILE):
 
     missing_dates = int(df["transaction_date"].isna().sum())
     df = df.dropna(subset=["transaction_date"]).copy()
+    after_dates = len(df)
+
+    report.append(
+        f"| Remove missing/invalid dates | {after_payment} | {after_dates} | "
+        f"{missing_dates} rows removed |"
+    )
 
     # 6. Validate numeric columns
     for column in ["quantity", "unit_price", "transaction_amount"]:
@@ -131,18 +149,14 @@ def clean_transactions(input_file=RAW_FILE):
     ].copy()
 
     invalid_numeric = numeric_before - len(df)
+    after_numeric = len(df)
+
+    report.append(
+        f"| Remove invalid numeric values | {numeric_before} | {after_numeric} | "
+        f"{invalid_numeric} rows removed |"
+    )
 
     df["transaction_date"] = df["transaction_date"].dt.strftime("%Y-%m-%d")
-
-    report.extend([
-        "## 4. Missing Values and Validation",
-        f"- Missing payment methods replaced with Unknown: {int(missing_payment.sum())}",
-        f"- Rows removed due to missing/invalid dates: {missing_dates}",
-        f"- Rows removed due to invalid numeric values: {invalid_numeric}",
-        f"- Missing customer IDs retained: {int(df['customer_id'].isna().sum())}",
-        f"- Missing product codes retained: {int(df['product_code'].isna().sum())}",
-        ""
-    ])
 
     # 7. Save cleaned CSV
     CLEAN_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -151,11 +165,18 @@ def clean_transactions(input_file=RAW_FILE):
     after = len(df)
 
     report.extend([
-        "## 5. Final Results",
+        "",
+        "## 3. Final Results",
         f"- Raw rows: {before}",
         f"- Cleaned rows: {after}",
         f"- Total rows removed: {before - after}",
-        f"- Rows retained: {after}"
+        f"- Rows retained: {after}",
+        "",
+        "## 4. Data Retention Notes",
+        f"- Missing customer IDs retained: {int(missing_customer.sum())}",
+        f"- Missing product codes retained: {int(missing_product.sum())}",
+        f"- Missing payment methods replaced with Unknown: {int(missing_payment.sum())}",
+        "- Invalid dates and numeric records were removed according to the cleaning rules."
     ])
 
     REPORT_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -208,7 +229,6 @@ This document describes the cleaned customer transaction dataset.
     print(f"Data dictionary: {DICTIONARY_FILE}")
 
     return df
-
 
 if __name__ == "__main__":
     try:

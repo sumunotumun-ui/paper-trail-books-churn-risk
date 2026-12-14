@@ -1,29 +1,27 @@
 # Paper Trail Books – Cleaning Report
 
-Total raw transactions: 1020
+## 1. Initial Data
+- Total raw transactions: 1020
 
-## 1. Duplicate Removal
-- Rule: Remove exact duplicate transaction rows.
-- Duplicates found: 20
-- Rows after removal: 1000
+## 2. Cleaning Steps and Row Counts
 
-## 2. Customer ID Standardisation
-- Rule: Trim spaces and convert to uppercase.
-- Missing customer IDs retained: 15
+| Cleaning rule | Before | After | Result |
+|---|---:|---:|---|
+| Remove exact duplicate rows | 1020 | 1000 | 20 duplicates removed |
+| Standardise customer IDs | 1000 | 1000 | 15 missing IDs retained |
+| Standardise product codes | 1000 | 1000 | 10 missing codes retained |
+| Replace missing payment methods | 1000 | 1000 | 8 values replaced with Unknown |
+| Remove missing/invalid dates | 1000 | 995 | 5 rows removed |
+| Remove invalid numeric values | 995 | 995 | 0 rows removed |
 
-## 3. Product Code Standardisation
-- Rule: Trim spaces and convert to uppercase.
-- Missing product codes retained: 10
-
-## 4. Missing Values and Validation
-- Missing payment methods replaced with Unknown: 8
-- Rows removed due to missing/invalid dates: 5
-- Rows removed due to invalid numeric values: 0
-- Missing customer IDs retained: 15
-- Missing product codes retained: 10
-
-## 5. Final Results
+## 3. Final Results
 - Raw rows: 1020
 - Cleaned rows: 995
 - Total rows removed: 25
 - Rows retained: 995
+
+## 4. Data Retention Notes
+- Missing customer IDs retained: 15
+- Missing product codes retained: 10
+- Missing payment methods replaced with Unknown: 8
+- Invalid dates and numeric records were removed according to the cleaning rules.
